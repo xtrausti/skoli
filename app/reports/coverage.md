@@ -68,6 +68,7 @@ Samtals 132 kaflabundin hugtakaspjöld, 125 einstök ensk hugtakaheiti og 78 ran
 - Hugtök sem fá tillögu að þýðingu: engin
 - Rannsóknir án skýrs höfundar eða árs: Vörn fyrir opinberu gegnsæi, Gegnsæi og ómeðvitaðar ýtingar
 - Ný útskýringardæmi eru merkt á síðunni. Þau eru kennsludæmi og hafa ekki verið sannreynd sem rannsóknarniðurstöður.
+- Beneficiary alignment: Inngangsglósurnar tala einu sinni um fjögur viðmið í kafla 6.7. Samantektin og upprifjunarspurningin telja aðeins þrjú: hagsmunasamræmi, velferðarrökstuðning og afturkræfni. Í glósunum er ekkert fjórða viðmið nafngreint.
 - Reversibility: FTC-reglan frá 2024 er sögulegt dæmi í glósunum. Athuga þarf síðar tilkomna dóma og gildistöðu áður en vitnað er í hana sem gildandi reglu.
 
 ## 7. Tímatengt val og sjálfsstjórn

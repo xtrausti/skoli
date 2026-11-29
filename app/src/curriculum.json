@@ -4,7 +4,7 @@
       "id": 1,
       "en": "Why Economics Needed a Rethink",
       "is": "Endurhugsun hagfræðinnar",
-      "summary": "Tímalína"
+      "summary": "Hefðbundin hagfræði gengur út frá fullkomlega skynsömum einstaklingi. Kaflinn sýnir hvaðan sú mynd kemur, hvar hún bregst og hvað atferlishagfræðin setur í staðinn."
     },
     {
       "id": 2,
@@ -1795,6 +1795,7 @@
     },
     {
       "id": "6-beneficiary-alignment",
+      "note": "Inngangsglósurnar tala einu sinni um fjögur viðmið í kafla 6.7. Samantektin og upprifjunarspurningin telja aðeins þrjú: hagsmunasamræmi, velferðarrökstuðning og afturkræfni. Í glósunum er ekkert fjórða viðmið nafngreint.",
       "chapter": 6,
       "section": "Matsrammi bókarinnar (kafli 6.7)",
       "en": "Beneficiary alignment",
@@ -5289,7 +5290,7 @@
         "10-predictive-parity"
       ],
       "common": "Öll bera saman hlutföll milli hópa.",
-      "difference": "Jöfn tíðni lítur á heildartíðni jákvæðra svara. Jöfn villuhlutföll lita á raunverulegan flokk. Forspárjafnvægi lítur á raunverulega útkomu innan þeirra sem fengu jákvæða spá.",
+      "difference": "Jöfn tíðni lítur á heildartíðni jákvæðra svara. Jöfn villuhlutföll líta á raunverulegan flokk. Forspárjafnvægi lítur á raunverulega útkomu innan þeirra sem fengu jákvæða spá.",
       "cue": "Allir, þeir sem reyndust jákvæðir eða neikvæðir, eða þeir sem fengu jákvæða spá."
     },
     {

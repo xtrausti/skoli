@@ -7,7 +7,7 @@ test('all ten chapters and all extracted glossary headings resolve to bilingual 
   assert.equal(byId.size, data.concepts.length);
   for (const chapter of data.chapters) {
     const v = coveredChapter(chapter);
-    assert.ok(chapter.en && chapter.is && chapter.summary);
+    assert.ok(chapter.en && chapter.is && chapter.summary.length > 70);
     assert.ok(v.source.length && v.compared.length);
     for (const source of v.source) assert.equal(byId.get(source.id)?.chapter, chapter.id, source.heading);
     for (const c of v.concepts) assert.ok(c.en && c.is && c.short && c.source, c.id);
