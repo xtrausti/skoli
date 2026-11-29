@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   chapters, concepts, studies, comparisons, studyById, conceptById, familiarity, modes, variants,
@@ -300,9 +300,41 @@ function Review({ props }: { props: Props }) {
   </>;
 }
 
+const gameCode = '1234';
+const gameAccessKey = 'skoli-game-access-v1';
+
+function readGameAccess() {
+  try { return sessionStorage.getItem(gameAccessKey) === gameCode; }
+  catch { return false; }
+}
+
+function GameGate({ unlock }: { unlock: () => void }) {
+  const [code, setCode] = useState('');
+  const [invalid, setInvalid] = useState(false);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (code.trim() === gameCode) unlock();
+    else setInvalid(true);
+  }
+
+  return <form className="paper game-gate" onSubmit={submit}>
+    <label htmlFor="game-code">Sláðu inn aðgangskóða til að hefja æfinguna.</label>
+    <div className="controls">
+      <input id="game-code" name="game-code" type="password" inputMode="numeric" pattern="[0-9]{4}"
+        required value={code} aria-invalid={invalid}
+        aria-describedby={invalid ? 'game-code-error' : undefined}
+        onChange={event => { setCode(event.target.value); setInvalid(false); }} />
+      <button type="submit">Opna æfingar</button>
+    </div>
+    {invalid && <p id="game-code-error" className="notice" role="alert">Rangur kóði. Prófaðu aftur.</p>}
+  </form>;
+}
+
 function App() {
   const [path, setPath] = useState(location.hash);
   const [progress, update] = useState(readProgress);
+  const [gameAccess, setGameAccess] = useState(readGameAccess);
   const [selected, setSelected] = useState<number[]>(chapters.map(c => c.id));
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('skoli-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
@@ -322,6 +354,10 @@ function App() {
   const items = useMemo(() => concepts.filter(c => chapter ? c.chapter === chapter.id : !isMixed || selected.includes(c.chapter)), [chapter, isMixed, selected]);
   const shared = { items, progress, update };
   const base = chapter ? chapterUrl(chapter.id) : '#/allir';
+  function unlockGames() {
+    try { sessionStorage.setItem(gameAccessKey, gameCode); } catch { /* Use in-memory access. */ }
+    setGameAccess(true);
+  }
   return <>
     <header className="header"><div className="frame bar">
       <a className="brand" href="#/">Atferlishagfræði <span>Námsver</span></a>
@@ -343,7 +379,8 @@ function App() {
             {modes.map((m, i) => <a key={m} className="tag" aria-current={currentMode === modePaths[i] ? 'page' : undefined} href={base + '/' + modePaths[i]}>{m}</a>)}
           </nav>
           <h2>{modes[modePaths.indexOf(currentMode)] ?? 'Upprifjun'}</h2>
-          {currentMode === 'hugtok' ? <Explorer key={base} {...shared} current={conceptId} /> :
+          {!gameAccess ? <GameGate unlock={unlockGames} /> :
+            currentMode === 'hugtok' ? <Explorer key={base} {...shared} current={conceptId} /> :
             currentMode === 'tengdu' ? <Matching key={base + selected.join(',')} {...shared} /> :
             currentMode === 'munur' ? <Compare key={base + selected.join(',')} {...shared} /> : <Review key={base + selected.join(',')} props={shared} />}
         </> : <>{chapter && <p className="lead">{chapter.summary}</p>}<Overview items={items} progress={progress} base={base} /></>}

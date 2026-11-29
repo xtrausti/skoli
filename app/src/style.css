@@ -111,6 +111,9 @@ legend { font-weight: 650; padding-inline: .3rem; }
 .matchgrid, .comparegrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: 1rem 0; }
 .comparegrid:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .match { width: 100%; min-height: 4.4rem; padding: .55rem; margin-bottom: .5rem; font-weight: 500; justify-content: start; text-align: start; color: var(--ink); background: var(--soft); border-color: var(--line); overflow-wrap: anywhere; }
+.game-gate { max-width: 31rem; }
+.game-gate label { margin-bottom: .65rem; }
+.game-gate input { width: 8rem; min-height: 2.75rem; padding: .45rem .65rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--ink); background: var(--paper); }
 .inner { background: var(--soft); }
 .listing { padding-block: .5rem; }
 .listing summary .muted { display: inline-block; font-weight: 400; margin-left: .5rem; }

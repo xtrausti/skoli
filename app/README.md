@@ -2,6 +2,8 @@
 
 Hugtök á íslensku og ensku úr tíu köflum. Námsverið býður upp á Hugtakaflakk, Tengdu saman og Hver er munurinn?, ásamt rannsóknaskrá og upprifjun. Framvinda og þema vistast í vafranum.
 
+Æfingarnar opnast með einföldum aðgangskóða sem geymist í vafraflipanum. Þetta er viðmótshindrun á opinberum statískum vef. Raunveruleg aðgangsstýring að námsefninu krefst auðkenningar á hýsingunni.
+
 ## Keyrsla og prófanir
 
 ```sh
