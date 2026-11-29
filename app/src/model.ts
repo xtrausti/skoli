@@ -41,7 +41,7 @@ export const comparisons: Comparison[] = data.comparisons;
 export const conceptById = new Map(concepts.map(c => [c.id, c]));
 export const studyById = new Map(studies.map(s => [s.id, s]));
 export const familiarity = ['Þarf að læra', 'Þarf upprifjun', 'Kann nokkuð vel', 'Kann mjög vel'];
-export const modes = ['Hugtakaflakk', 'Tengdu saman', 'Hver er munurinn?'];
+export const modes = ['Hugtakaflakk', 'Tengdu saman', 'Hver er munurinn?', 'Veldu rétt svar'];
 export const variants = [
   ['is', 'Enska í íslensku'], ['en', 'Íslenska í ensku'],
   ['definition', 'Hugtak og skilgreining'], ['example', 'Hugtak og dæmi'],
@@ -49,7 +49,7 @@ export const variants = [
   ['finding', 'Rannsókn og niðurstaða'], ['year', 'Rannsókn og ártal'],
 ] as const;
 export type Variant = typeof variants[number][0];
-export type Skill = Exclude<Variant, 'reverse'> | 'compare';
+export type Skill = Exclude<Variant, 'reverse'> | 'compare' | 'quiz';
 export type Progress = {
   familiarity: Record<string, number>;
   recalls: Record<string, Partial<Record<Skill, { errors: number; streak: number; due: number }>>>;

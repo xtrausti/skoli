@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   chapters, concepts, studies, comparisons, studyById, conceptById, familiarity, modes, variants,
@@ -12,7 +11,7 @@ type Props = { items: Concept[]; progress: Progress; update: React.Dispatch<Reac
 const chapterName = (n: number) => chapters.find(c => c.id === n)?.is ?? '';
 const conceptUrl = (c: Concept) => '#/kafli/' + c.chapter + '/hugtok/' + c.id;
 const chapterUrl = (n: number) => '#/kafli/' + n;
-const modePaths = ['hugtok', 'tengdu', 'munur'];
+const modePaths = ['hugtok', 'tengdu', 'munur', 'rett-svar'];
 
 function StudyDetails({ study }: { study: Study }) {
   return <>
@@ -28,81 +27,96 @@ function StudyDetails({ study }: { study: Study }) {
 }
 
 function ConceptCard({ concept: c }: { concept: Concept }) {
-  const [known, setKnown] = useState<string[]>([]);
-  const hidden = (key: string, label: string, content: ReactNode) => known.includes(key)
-    ? <button className="ghost reveal" onClick={() => setKnown(known.filter(k => k !== key))}>Sýna {label}</button>
-    : content;
-  const groups = [
-    ...comparisons.filter(p => p.ids.includes(c.id)).flatMap(p => p.ids),
-    ...concepts.filter(x => x.en.toLowerCase() === c.en.toLowerCase() || (x.chapter === c.chapter && x.section === c.section)).map(x => x.id),
-  ];
+  const source = c.sourceBlocks.find(b => b.label === 'Rannsókn eða dæmi í inngangsglósum')?.text
+    || c.sourceBlocks.find(b => /^(Rannsókn|Dæmi)/i.test(b.label))?.text;
+  const study = c.studyIds.length ? studyById.get(c.studyIds[0]) : undefined;
+  const evidence = source || study?.finding || study?.method;
   return <article className="paper concept">
-    <div className="eyebrow">{c.section}</div>
-    {hidden('en', 'enska heitið', <h2 lang="en">{c.en}</h2>)}
-    {hidden('is', 'íslenska heitið', <div className="term">{c.is} {c.suggested && <small>tillaga að þýðingu</small>}</div>)}
-    {c.aliases?.length ? <p className="muted">Einnig í glósum: {c.aliases.join(' · ')}</p> : null}
-    <div className="controls recall" aria-label="Sjálfspróf">
-      {[['en','ensku heiti'],['is','íslensku heiti'],['definition','skilgreiningu']].map(([key, label]) =>
-        <button key={key} className="ghost" aria-pressed={known.includes(key)}
-          onClick={() => setKnown(known.includes(key) ? known.filter(k => k !== key) : [...known, key])}>
-          {known.includes(key) ? 'Sýna' : 'Fela'} {label}
-        </button>)}
-    </div>
-    {hidden('definition', 'skilgreiningu', <><h3>Í stuttu máli</h3><p className="definition">{c.short}</p>
-      {c.detail !== c.short && <details><summary>Nánari útskýring úr glósum</summary><p>{c.detail}</p></details>}
-      {c.points.length > 0 && <><h3>Lykilatriði</h3><ul>{c.points.map(t => <li key={t}>{t}</li>)}</ul></>}
-    </>)}
-    {c.example && <><h3>Dæmi</h3><p><span className="tag">Útskýringardæmi</span> {c.example}</p></>}
-    {c.sourceBlocks.length > 0 && <details><summary>Viðbótarefni úr glósum</summary>
-      {c.sourceBlocks.map((b, i) => <div key={i}><h4>{b.label}</h4><p>{b.text}</p></div>)}
-    </details>}
-    {c.studyIds.length > 0 && <details className="research"><summary>Rannsóknin · {c.studyIds.length}</summary>
-      {c.studyIds.map(id => <div key={id} className="study"><StudyDetails study={studyById.get(id)!} /></div>)}
-    </details>}
+    <h2 id="concept-heading" className="concept-heading" tabIndex={-1}><span lang="en">{c.en}</span> <span className="concept-translation">({c.is})</span></h2>
+    {c.suggested && <p className="muted">Tillaga að íslenskri þýðingu</p>}
+    <p><strong>Útskýring.</strong> {c.detail || c.short}</p>
+    {evidence ? <p><strong>Rannsókn/dæmi.</strong> {evidence}</p> :
+      c.example && <p><strong>Útskýringardæmi.</strong> {c.example}</p>}
     {c.note && <p className="notice">{c.note}</p>}
-    <div className="cue"><strong>Mundu þetta</strong><p>{c.cue || c.short}</p></div>
-    {groups.some(id => id !== c.id) && <><h3>Tengd hugtök</h3><div className="controls">
-      {[...new Set(groups)].filter(id => id !== c.id).slice(0, 9).map(id => {
-        const related = conceptById.get(id)!;
-        return <a className="tag" key={id} href={conceptUrl(related)}>{related.en}</a>;
-      })}</div></>}
-    <p className="muted source">{c.source}</p>
   </article>;
 }
 
 function Explorer({ items, progress, update, current, daily }: Props & { current?: string; daily?: boolean }) {
-  const [section, setSection] = useState('');
-  const [level, setLevel] = useState('');
   const [index, setIndex] = useState(0);
-  const subset = items.filter(c => (!section || c.section === section) && (!level || (progress.familiarity[c.id] ?? -1) === Number(level)));
-  const found = current ? subset.findIndex(c => c.id === current) : -1;
-  const pos = found >= 0 ? found : Math.min(index, Math.max(0, subset.length - 1));
-  const c = subset[pos];
-  function move(i: number) {
-    if (current) location.hash = conceptUrl(subset[i]);
-    else setIndex(i);
+  const found = current ? items.findIndex(c => c.id === current) : -1;
+  const pos = found >= 0 ? found : Math.min(index, items.length - 1);
+  const c = items[pos];
+  function move(i: number, focus = false) {
+    if (current) location.hash = conceptUrl(items[i]);
+    else {
+      setIndex(i);
+      if (focus) requestAnimationFrame(() => document.getElementById('concept-heading')?.focus());
+    }
   }
+  if (!c) return <p>Veldu að minnsta kosti einn kafla.</p>;
   return <>
-    {!daily && <div className="controls filters">
-      <label>Undirflokkur<select value={section} onChange={e => { setSection(e.target.value); setIndex(0); }}>
-        <option value="">Allir undirflokkar</option>{[...new Set(items.map(x => x.section))].map(s => <option key={s}>{s}</option>)}
-      </select></label>
-      <label>Staða<select value={level} onChange={e => { setLevel(e.target.value); setIndex(0); }}>
-        <option value="">Öll hugtök</option><option value="-1">Ómetin</option>
-        {familiarity.map((label, i) => <option key={label} value={i}>{label}</option>)}
-      </select></label>
-    </div>}
-    {!c ? <p className="notice">Engin hugtök passa við síurnar.</p> : <>
-      <div className="controls pager"><button className="ghost" onClick={() => move(pos - 1)} disabled={!pos}>Fyrra</button>
-        <span>{pos + 1} af {subset.length}</span>
-        <button className="ghost" onClick={() => move(pos + 1)} disabled={pos + 1 >= subset.length}>Næsta</button></div>
-      <ConceptCard key={c.id} concept={c} />
-      <fieldset className="paper"><legend>Hvernig gengur með hugtakið?</legend><div className="controls">
-        {familiarity.map((label, i) => <button key={label} className="ghost" aria-pressed={progress.familiarity[c.id] === i}
-          onClick={() => update(p => ({ ...p, familiarity: { ...p.familiarity, [c.id]: i } }))}>{label}</button>)}
-      </div></fieldset>
-    </>}
+    {!daily && <label className="concept-picker">Veldu hugtak
+      <select value={c.id} onChange={e => move(items.findIndex(item => item.id === e.target.value))}>
+        {items.map(item => <option key={item.id} value={item.id}>{item.en} ({item.is})</option>)}
+      </select>
+    </label>}
+    <ConceptCard concept={c} />
+    <fieldset className="paper concept"><legend>Hversu vel kann ég þetta?</legend><div className="controls">
+      {familiarity.map((label, i) => <button key={label} className="ghost" aria-pressed={progress.familiarity[c.id] === i}
+        onClick={() => update(p => ({ ...p, familiarity: { ...p.familiarity, [c.id]: i } }))}>{label}</button>)}
+    </div></fieldset>
+    <div className="controls pager concept"><button className="ghost" onClick={() => move(pos - 1, true)} disabled={!pos}>Fyrra</button>
+      <span aria-live="polite">{pos + 1} af {items.length}</span>
+      <button onClick={() => move(pos + 1, true)} disabled={pos + 1 >= items.length}>Næsta</button></div>
   </>;
+}
+
+function MultipleChoice({ items, update, count }: Props & { count?: number }) {
+  const [round, setRound] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState<string>();
+  const questions = useMemo(() => count ? items.slice(0, count) : shuffle(items), [items, round, count]);
+  const question = questions[index];
+  const options = useMemo(() => {
+    if (!question) return [];
+    const seen = new Set([question.en.toLowerCase()]);
+    const others = shuffle(items).sort((a, b) => {
+      const rank = (c: Concept) => c.chapter !== question.chapter ? 2 : c.section === question.section ? 0 : 1;
+      return rank(a) - rank(b);
+    }).filter(c => {
+      const name = c.en.toLowerCase();
+      if (seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    });
+    return shuffle([question, ...others.slice(0, 3)]);
+  }, [items, question]);
+  if (!questions.length) return <p>Veldu að minnsta kosti einn kafla.</p>;
+  if (!question) return <div className="paper concept"><p>Þú hefur lokið við spurningarnar í þessari umferð.</p>
+    <button onClick={() => { setRound(r => r + 1); setIndex(0); setAnswer(undefined); }}>Spila aftur</button></div>;
+  const right = answer === question.id;
+  const prompt = question.short.toLowerCase().includes(question.en.toLowerCase()) && question.example ? question.example : question.short;
+  return <section className="paper concept">
+    <p className="muted">Spurning {index + 1} af {questions.length}</p>
+    <h3>Hvaða hugtak á við?</h3>
+    <p className="definition">{prompt}</p>
+    <div className="quiz-options" aria-label="Svarmöguleikar">
+      {options.map(option => <button className="ghost" key={option.id} disabled={answer !== undefined}
+        aria-pressed={answer === option.id} onClick={() => {
+          setAnswer(option.id);
+          update(p => record(p, question.id, 'quiz', option.id === question.id));
+        }}>{option.en}</button>)}
+    </div>
+    <div aria-live="polite">
+      {answer && <div className="cue">
+        <strong>{right ? 'Rétt!' : 'Rétta svarið er'} {question.en} ({question.is})</strong>
+        <p>{question.detail}</p>
+      </div>}
+    </div>
+    {answer && <button onClick={() => { setIndex(i => i + 1); setAnswer(undefined); }}>
+      {index + 1 < questions.length ? 'Næsta spurning' : 'Ljúka umferð'}
+    </button>}
+  </section>;
 }
 
 function Matching({ items, progress, update, daily, count = 5 }: Props & { daily?: boolean; count?: number }) {
@@ -273,7 +287,7 @@ function Overview({ items, progress, base }: { items: Concept[]; progress: Progr
       <span><strong>{research}</strong> rannsóknarfærslur</span><span><strong>{reviewed}/{items.length}</strong> hugtök metin</span></div>
     <div className="modegrid">
       {modes.map((mode, i) => <a className="paper action" key={mode} href={base + '/' + modePaths[i]}>
-        <strong>{mode}</strong><span>{['Lestu hugtakaspjöld og rifjaðu upp.', 'Paraðu saman hugtök og rannsóknir.', 'Berðu saman skyld hugtök.'][i]}</span>
+        <strong>{mode}</strong><span>{['Lestu hugtökin eins og í glósunum.', 'Paraðu saman hugtök og rannsóknir.', 'Berðu saman skyld hugtök.', 'Veldu hugtakið sem passar við lýsinguna.'][i]}</span>
       </a>)}
     </div>
     <a className="button" href={base + '/upprifjun'}>Æfa aftur það sem ég kann ekki</a>
@@ -285,8 +299,9 @@ function Review({ props }: { props: Props }) {
   const [mode, setMode] = useState(0);
   const [snapshot, setSnapshot] = useState(props.progress);
   const items = useMemo(() => [...props.items].sort((a,b) => priority(snapshot,b.id) - priority(snapshot,a.id)), [props.items, snapshot]);
+  const quizItems = useMemo(() => [...items].sort((a,b) => priority(snapshot,b.id,'quiz') - priority(snapshot,a.id,'quiz')), [items, snapshot]);
   const shared = { ...props, items };
-  const weak = [...variants.filter(([key]) => key !== 'reverse'), ['compare', 'Samanburður'] as const]
+  const weak = [...variants.filter(([key]) => key !== 'reverse'), ['compare', 'Samanburður'] as const, ['quiz', 'Veldu rétt svar'] as const]
     .map(([key,label]) => ({ label, misses: Object.entries(props.progress.recalls).filter(([id]) => items.some(c => c.id === id || c.studyIds.includes(id))).reduce((total, [,skills]) => total + (skills[key as Skill]?.errors ?? 0), 0) }))
     .filter(x => x.misses).sort((a,b) => b.misses - a.misses);
   return <><p>Æfingin forgangsraðar atriðum sem þarfnast endurtekningar. Framvindan vistast í þessum vafra.</p>
@@ -296,45 +311,14 @@ function Review({ props }: { props: Props }) {
       <label>Námsaðferð<select value={mode} onChange={e => { setMode(Number(e.target.value)); setSnapshot(props.progress); }}>
         {modes.map((name,i) => <option key={name} value={i}>{name}</option>)}</select></label></div>
     {mode === 0 ? <Explorer key={count} {...shared} items={items.slice(0, count)} daily /> : mode === 1 ?
-      <Matching key={count} {...shared} daily count={count} /> : <Compare key={count} {...shared} daily count={count} />}
+      <Matching key={count} {...shared} daily count={count} /> : mode === 2 ?
+      <Compare key={count} {...shared} daily count={count} /> : <MultipleChoice key={count} {...shared} items={quizItems} count={count} />}
   </>;
-}
-
-const gameCode = '1234';
-const gameAccessKey = 'skoli-game-access-v1';
-
-function readGameAccess() {
-  try { return sessionStorage.getItem(gameAccessKey) === gameCode; }
-  catch { return false; }
-}
-
-function GameGate({ unlock }: { unlock: () => void }) {
-  const [code, setCode] = useState('');
-  const [invalid, setInvalid] = useState(false);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (code.trim() === gameCode) unlock();
-    else setInvalid(true);
-  }
-
-  return <form className="paper game-gate" onSubmit={submit}>
-    <label htmlFor="game-code">Sláðu inn aðgangskóða til að hefja æfinguna.</label>
-    <div className="controls">
-      <input id="game-code" name="game-code" type="password" inputMode="numeric" pattern="[0-9]{4}"
-        required value={code} aria-invalid={invalid}
-        aria-describedby={invalid ? 'game-code-error' : undefined}
-        onChange={event => { setCode(event.target.value); setInvalid(false); }} />
-      <button type="submit">Opna æfingar</button>
-    </div>
-    {invalid && <p id="game-code-error" className="notice" role="alert">Rangur kóði. Prófaðu aftur.</p>}
-  </form>;
 }
 
 function App() {
   const [path, setPath] = useState(location.hash);
   const [progress, update] = useState(readProgress);
-  const [gameAccess, setGameAccess] = useState(readGameAccess);
   const [selected, setSelected] = useState<number[]>(chapters.map(c => c.id));
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('skoli-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
@@ -354,10 +338,6 @@ function App() {
   const items = useMemo(() => concepts.filter(c => chapter ? c.chapter === chapter.id : !isMixed || selected.includes(c.chapter)), [chapter, isMixed, selected]);
   const shared = { items, progress, update };
   const base = chapter ? chapterUrl(chapter.id) : '#/allir';
-  function unlockGames() {
-    try { sessionStorage.setItem(gameAccessKey, gameCode); } catch { /* Use in-memory access. */ }
-    setGameAccess(true);
-  }
   return <>
     <header className="header"><div className="frame bar">
       <a className="brand" href="#/">Atferlishagfræði <span>Námsver</span></a>
@@ -379,10 +359,11 @@ function App() {
             {modes.map((m, i) => <a key={m} className="tag" aria-current={currentMode === modePaths[i] ? 'page' : undefined} href={base + '/' + modePaths[i]}>{m}</a>)}
           </nav>
           <h2>{modes[modePaths.indexOf(currentMode)] ?? 'Upprifjun'}</h2>
-          {!gameAccess ? <GameGate unlock={unlockGames} /> :
-            currentMode === 'hugtok' ? <Explorer key={base} {...shared} current={conceptId} /> :
+          {currentMode === 'hugtok' ? <Explorer key={base + selected.join(',')} {...shared} current={conceptId} /> :
             currentMode === 'tengdu' ? <Matching key={base + selected.join(',')} {...shared} /> :
-            currentMode === 'munur' ? <Compare key={base + selected.join(',')} {...shared} /> : <Review key={base + selected.join(',')} props={shared} />}
+            currentMode === 'munur' ? <Compare key={base + selected.join(',')} {...shared} /> :
+            currentMode === 'rett-svar' ? <MultipleChoice key={base + selected.join(',')} {...shared} /> :
+            <Review key={base + selected.join(',')} props={shared} />}
         </> : <>{chapter && <p className="lead">{chapter.summary}</p>}<Overview items={items} progress={progress} base={base} /></>}
       </> : <>
         <section className="hero"><div className="eyebrow">Námsver í atferlishagfræði</div>
